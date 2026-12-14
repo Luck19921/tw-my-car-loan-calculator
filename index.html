@@ -55,6 +55,9 @@
     /* 渲染圖 */
     .render { background: linear-gradient(#f7f8fa, #e8ebef); border-radius: 10px; overflow: hidden; }
     .render svg { display: block; width: 100%; height: auto; }
+    .offimg { display: none; width: 100%; height: auto; }
+    .render.official .offimg { display: block; }
+    .render.official svg { display: none; }
     .render-cap { font-size: .8rem; color: var(--muted); text-align: center; padding: 6px; }
 
     /* 方案 */
@@ -162,13 +165,14 @@
     </div>
 
     <div class="card">
-        <h2>🎨 渲染預覽</h2>
-        <div class="render"><svg id="carSvg" viewBox="0 0 600 230" aria-label="外觀渲染圖"></svg></div>
+        <h2 style="display:flex;justify-content:space-between;align-items:center">🎨 渲染預覽
+            <button class="btn btn-ghost" id="imgToggle" type="button">切換：示意圖</button></h2>
+        <div class="render"><img id="carImg" class="offimg" alt="Tesla 官方外觀圖" referrerpolicy="no-referrer"><svg id="carSvg" viewBox="0 0 600 230" aria-label="外觀渲染圖"></svg></div>
         <div class="render-cap" id="carCap"></div>
-        <div class="render" style="margin-top:12px"><svg id="intSvg" viewBox="0 0 600 260" aria-label="內裝渲染圖"></svg></div>
+        <div class="render" style="margin-top:12px"><img id="intImg" class="offimg" alt="Tesla 官方內裝圖" referrerpolicy="no-referrer"><svg id="intSvg" viewBox="0 0 600 260" aria-label="內裝渲染圖"></svg></div>
         <div class="render-cap" id="intCap"></div>
         <div class="kv" style="margin-top:6px"><span class="k">配置後車價</span><span class="v" id="cfgPrice">0</span></div>
-        <div class="note">渲染圖為示意插畫（非官方圖片），用來對照車色、內裝與輪圈的搭配。</div>
+        <div class="note" id="imgNote"></div>
     </div>
 </div>
 
@@ -178,18 +182,21 @@
         <h2>🏦 2. 選擇貸款方案</h2>
         <div class="plan-list" id="planList"></div>
         <div class="note" style="margin-top:10px">
-            <span class="badge b-q4">Q4</span> 2026 第四季官方方案（多家媒體一致）
-            <span class="badge b-unv">待確認</span> 僅單一來源
-            <span class="badge b-old">前期</span> 前一季方案，供比較
-            <span class="badge b-bank">銀行</span> 銀行合作專案
+            <span class="badge b-q4">2026 Q4</span> 第四季優惠購車方案；方案 ③ ④ 利率依車型自動套用（Model 3／Model Y）。
+            「自訂」可輸入其他銀行條件。
         </div>
     </div>
 
     <div class="card">
         <h2>⚙️ 3. 貸款條件</h2>
         <div class="fg">
-            <label class="t">頭期款成數 (%)</label>
-            <input type="number" id="downPct" value="20" min="0" max="100" step="1">
+            <div class="row">
+                <div><label class="t">頭期款成數 (%)</label>
+                    <input type="number" id="downPct" value="20" min="0" max="100" step="1"></div>
+                <div><label class="t">頭期款金額 (元)</label>
+                    <input type="number" id="downAmt" value="0" min="0" step="1000"></div>
+            </div>
+            <div class="chips" id="downChips" style="margin-top:6px"></div>
             <div class="sub" id="downHint"></div>
         </div>
         <div class="row fg">
@@ -209,6 +216,7 @@
                 <option value="principal">本金平均攤還（月付遞減）</option>
                 <option value="prepaid">利息前繳（交車時一次繳清利息，之後只還本金）</option>
                 <option value="teaser">前低後高（前 N 期固定低月付，其餘再攤還）</option>
+                <option value="cash">全額現金（不貸款）</option>
             </select>
         </div>
         <div class="row fg" id="teaserRow">
@@ -266,7 +274,7 @@
 </div>
 
 <div class="card">
-    <h2>🆚 6. 各方案比較 <small class="sub">（目前車價、期數 <span id="cmpN"></span> 期，頭期款依各方案最低要求與你的設定取較高者）</small></h2>
+    <h2>🆚 6. 各方案比較 <small class="sub">（目前車價、期數 <span id="cmpN"></span> 期（超出方案上限者改以該方案最長期數計），頭期款依各方案要求與你的設定取較高者）</small></h2>
     <div class="tbl-wrap"><table id="planTbl"></table></div>
 </div>
 
@@ -286,9 +294,8 @@
     <b>資料來源與注意事項</b><br>
     • 車價：Model 3 長續航後驅 174.99 萬、Model 3 Performance 233.79 萬（2026/01–04 報導）；Model Y 後驅 189.99 萬、長續航 229.99 萬、Performance 249.99 萬（2026/05 報導）。<br>
     • 車色：夜幕灰為標配；曜石黑、珍珠白、海軍藍 +48,000；烈焰紅、閃電銀、冰霜藍 +75,000（electrify.tw, 2026/05）。白色內裝 +37,500；Model 3 19 吋 Nova 輪圈 +37,500。Model Y 20 吋輪圈 +40,000 與 FSD 200,000 僅單一第三方來源，標為待確認。<br>
-    • Q4 方案：免頭款信貸 2.80%（機動，最長 120 期，月付 16,737 起）、$9,999 低月付（首付 20% 起、前 24 期 9,999、3.30%），須於 2026/10/1–12/31 訂購並完成交車；長/短期低利 2.56% / 3.16% 僅見於 8891 單篇報導。<br>
+    • 2026 Q4 方案：① 免頭期款信貸 2.80%（機動，本利攤還，最長 120 期，月付 $16,737 起）；② 超低 $9,999 月付 3.30%（2-1 前 24 期、首付 20% 起；2-2 前 12 期、首付 $99,999 起）；③ 短期持有彈性方案本利攤還 Model 3 3.16%／Model Y 3.18%；④ 長期持有安心方案固定利率 Model 3 2.56%／Model Y 2.58%，交車時先繳頭期款（10%／20%／30% 擇一）與全部利息，84 期內任選。② 的總期數、③ 的頭期款與期數上限未公布，網站以推估值試算。<br>
     • 車色（2026/05 媒體報導）：夜幕灰標配；曜石黑、珍珠白、海軍藍 +48,000；烈焰紅、閃電銀、冰霜藍 +75,000。海軍藍不適用 Model 3 Performance，冰霜藍僅 Model 3 Performance。渲染圖為依官方長、高、軸距比例繪製的示意圖，非官方照片，實際色澤以實車為準。<br>
-    • 前期方案：Q2 2.13% 利息前繳；玉山 Tesla 購車貸款 2.5%（機動）、手續費 2,000、綁約 12 個月（2026 Q2 資料）。<br>
     • 機動利率會隨央行／銀行基準調整，實際每月金額以合約為準。未含保險、規費、充電設備等費用。「前低後高」方案以「前 N 期固定月付、剩餘本金於剩餘期數本息攤還」模擬，實際結構（是否有尾款）請向 Tesla 確認。
 </div>
 
@@ -307,6 +314,45 @@ const PAINTS = [
     { id: 'silver', name: '閃電銀', en: 'Quicksilver',             price: 75000, hex: '#a3a8ad', hi: '#fbfcfd', lo: '#3b3f44', flake: .55, models: ALL_MODELS },
     { id: 'frost',  name: '冰霜藍', en: 'Frost Blue',              price: 75000, hex: '#8fa8b9', hi: '#e6eff5', lo: '#3c5263', flake: .3,  models: ['m3p', 'custom'] },
 ];
+/* Tesla 設計頁圖片伺服器（非公開 API）。代碼取自社群整理，未經官方確認；載入失敗會自動改用示意圖 */
+const TESLA_IMG = {
+    base: 'https://static-assets.tesla.com/configurator/compositor',
+    paint: { grey: '$PN01', black: '$PX02', white: '$PPSW', navy: '$PB02', red: '$PR01', silver: '$PN00', frost: '$PB03' },
+    body: {
+        sedan: { model: 'm3', interior: { black: '$IPB3', white: '$IPW3' },
+                 wheel: { w18: '$W38A', w19: '$W39S', w20: '$W30P' } },
+        suv:   { model: 'my', interior: { black: '$IPB8', white: '$IPW8' },
+                 wheel: { w19: '$WY19P', w20: '$WY20A', w21: '$WY21A', wopt: '$WY20A' } },
+    },
+};
+function teslaImgUrl(view) {
+    const m = MODELS[state.model], b = TESLA_IMG.body[m.body];
+    const opts = [TESLA_IMG.paint[state.paint], b.wheel[state.wheel] || Object.values(b.wheel)[0], b.interior[state.interior]].filter(Boolean);
+    return `${TESLA_IMG.base}?context=design_studio_2&options=${encodeURIComponent(opts.join(','))}&view=${view}&model=${b.model}&size=1400&bkba_opt=1`;
+}
+const imgFail = new Set();   // 已失敗的網址，避免重複嘗試
+function showOfficial(imgId, svgWrap, url) {
+    const img = $(imgId), wrap = $(svgWrap).parentElement;
+    if (!state.official || imgFail.has(url)) { wrap.classList.remove('official'); return false; }
+    if (img.dataset.url !== url) {
+        img.dataset.url = url;
+        img.onload = () => { if (img.dataset.url !== url) return; if (img.naturalWidth > 50) { wrap.classList.add('official'); updateImgNote(); } else img.onerror(); };
+        img.onerror = () => { imgFail.add(url); if (img.dataset.url === url) { wrap.classList.remove('official'); updateImgNote(); } };
+        wrap.classList.remove('official');
+        img.src = url;
+    }
+    return true;
+}
+function updateImgNote() {
+    const car = $('carSvg').parentElement.classList.contains('official');
+    const loading = state.official && !car && !imgFail.has($('carImg').dataset.url);
+    $('imgNote').innerHTML = loading ? 'Tesla 官方圖片載入中…（先顯示示意圖）' : !state.official
+        ? '目前顯示示意圖（依官方尺寸比例繪製，非官方照片）。'
+        : car ? '圖片來源：Tesla 官網設計頁圖片伺服器（著作權屬 Tesla，僅供個人試算參考）。若顏色與所選不符，代表該選配代碼未被辨識，請切換為示意圖。'
+              : '無法載入 Tesla 官方圖片（可能被擋或代碼不符），已改用示意圖。';
+    $('imgToggle').textContent = state.official ? '切換：示意圖' : '切換：官方圖片';
+}
+
 const INTERIORS = [
     { id: 'black', name: '全黑內裝', price: 0,     seat: '#26272b', trim: '#1d1e21', stitch: '#3d4045', note: '黑色座椅、黑色飾板' },
     { id: 'white', name: '黑白內裝', price: 37500, seat: '#eae7df', trim: '#1d1e21', stitch: '#bdb8ac', note: '白色座椅與門板飾條，車頂與 A/B/C 柱為黑色' },
@@ -328,36 +374,38 @@ const MODELS = {
 const EXTRAS = [
     { id: 'fsd', name: '全自動輔助駕駛 FSD（待確認）', price: 200000 },
 ];
-const ALL_TERMS = [12, 24, 36, 48, 60, 72, 84, 96, 120];
+const ALL_TERMS = [12, 24, 36, 48, 60, 72, 84, 96, 108, 120];
+/* 2026 Q4 優惠購車方案（依使用者提供之 Tesla 公告內容）。rateBy：依車身（sedan = Model 3、suv = Model Y）套用不同利率 */
 const PLANS = [
-    { id: 'q4nodown', tag: 'q4', label: 'Q4 免頭款信貸方案', rate: 2.80, rateType: '機動', method: 'annuity',
-      minDown: 0, setDown: 0, terms: [36, 48, 60, 72, 84, 96, 120], defTerm: 120, fee: 0,
-      desc: '0 頭期款、最長 120 期，媒體報導月付 16,737 元起。須 2026/10/1–12/31 訂購並交車。' },
-    { id: 'q4low', tag: 'q4', label: 'Q4 $9,999 低月付方案', rate: 3.30, rateType: '固定（報導未註明）', method: 'teaser',
-      minDown: 20, setDown: 20, terms: [48, 60, 72, 84], defTerm: 84, fee: 0, teaserPay: 9999, teaserN: 24,
-      desc: '首付 20% 起，前 24 期月付 9,999 元，之後依剩餘本金攤還。指定車款，須年底前交車。' },
-    { id: 'q4long', tag: 'unv', label: '長期持有低利方案', rate: 2.56, rateType: '報導 2.56%–2.58%', method: 'annuity',
-      minDown: 20, setDown: 20, terms: [60, 72, 84], defTerm: 84, fee: 0,
-      desc: '僅見於 8891 單篇 Q4 報導（2.56%–2.58%），其餘條件未公開，頭期款暫以 20% 估算。' },
-    { id: 'q4short', tag: 'unv', label: '短期持有低利方案', rate: 3.16, rateType: '報導 3.16%–3.18%', method: 'annuity',
-      minDown: 20, setDown: 20, terms: [24, 36, 48], defTerm: 36, fee: 0,
-      desc: '僅見於 8891 單篇 Q4 報導（3.16%–3.18%），期數範圍為推估。' },
-    { id: 'q2prepaid', tag: 'old', label: 'Q2 利息前繳方案 2.13%', rate: 2.13, rateType: '前期方案', method: 'prepaid',
-      minDown: 10, setDown: 10, terms: [60, 72, 84], defTerm: 84, fee: 0,
-      desc: '2026 Q2 方案：以本息攤還算出總利息，交車時與頭期款一次繳清，之後每月只還本金。本季已不適用，供比較。' },
-    { id: 'esun', tag: 'bank', label: '玉山 Tesla 購車貸款', rate: 2.50, rateType: '機動', method: 'annuity',
-      minDown: 0, setDown: null, terms: [36, 48, 60, 72, 84], defTerm: 84, fee: 2000,
-      desc: '機動利率 2.5%、手續費 2,000 元、綁約 12 個月（總費用年百分率約 2.77%，2026 Q2 資料）。' },
-    { id: 'custom', tag: 'custom', label: '自訂利率 / 其他銀行', rate: 2.50, rateType: '自訂', method: 'annuity',
+    { id: 'q4nodown', tag: 'q4', label: '① 免頭期款信貸方案', rate: 2.80, rateType: '機動利率', method: 'annuity',
+      minDown: 0, setDown: 0, terms: [12, 24, 36, 48, 60, 72, 84, 96, 108, 120], defTerm: 120, fee: 0,
+      desc: '每月最低至 $16,737 起，利率 2.80%（機動），本利攤還，最高可貸 10 年／120 期。' },
+    { id: 'q4low24', tag: 'q4', label: '② 超低 $9,999 月付方案（2-1 前 24 期）', rate: 3.30, rateType: '3.30%', method: 'teaser',
+      minDown: 20, setDown: 20, terms: [36, 48, 60, 72, 84], defTerm: 84, fee: 0, teaserPay: 9999, teaserN: 24,
+      desc: '前 24 期月付 $9,999，首付最低 20% 起，利率 3.30%。第 25 期起依剩餘本金本息攤還（總期數為推估）。' },
+    { id: 'q4low12', tag: 'q4', label: '② 超低 $9,999 月付方案（2-2 前 12 期）', rate: 3.30, rateType: '3.30%', method: 'teaser',
+      minDown: 0, minDownAmt: 99999, setDownAmt: 99999, terms: [24, 36, 48, 60, 72, 84], defTerm: 84, fee: 0, teaserPay: 9999, teaserN: 12,
+      desc: '前 12 期月付 $9,999，首付最低 $99,999 起，利率 3.30%。第 13 期起依剩餘本金本息攤還（總期數為推估）。' },
+    { id: 'q4short', tag: 'q4', label: '③ 短期持有彈性方案', rate: 3.18, rateBy: { sedan: 3.16, suv: 3.18 }, rateType: 'Model 3 3.16%／Model Y 3.18%', method: 'annuity',
+      minDown: 0, setDown: null, terms: [12, 24, 36, 48], defTerm: 36, fee: 0,
+      desc: '適合計畫短期持有的車主，本利攤還。Model 3 3.16%、Model Y 3.18%（頭期款與期數上限未公布，期數為推估）。' },
+    { id: 'q4long', tag: 'q4', label: '④ 長期持有安心方案', rate: 2.58, rateBy: { sedan: 2.56, suv: 2.58 }, rateType: '固定利率，Model 3 2.56%／Model Y 2.58%', method: 'prepaid',
+      minDown: 10, setDown: 20, downChoices: [10, 20, 30], terms: [12, 24, 36, 48, 60, 72, 84], defTerm: 84, fee: 0,
+      desc: '交車時先繳「頭期款（總車價 10%／20%／30% 擇一）＋全部利息」，之後每月只還本金；期數 7 年（84 期）內任選。' },
+    { id: 'cash', tag: 'cash', label: '⑤ 全額現金支付（不貸款）', rate: 0, rateType: '不貸款', method: 'cash',
+      minDown: 100, setDown: 100, terms: [], defTerm: 84, fee: 0,
+      desc: '交車前一次付清全部車款，沒有利息與月付。' },
+    { id: 'custom', tag: 'custom', label: '自訂利率／其他銀行', rate: 2.50, rateType: '自訂', method: 'annuity',
       minDown: 0, setDown: null, terms: ALL_TERMS, defTerm: 84, fee: 0,
-      desc: '輸入你從銀行或 Tesla 顧問拿到的實際條件。' },
+      desc: '輸入你從銀行或 Tesla 顧問拿到的實際條件（不屬於 Q4 方案）。' },
 ];
-const TAG_HTML = { q4: '<span class="badge b-q4">Q4</span>', unv: '<span class="badge b-unv">待確認</span>',
+const planRate = p => p.rateBy ? p.rateBy[MODELS[state.model].body] : p.rate;
+const TAG_HTML = { cash: '<span class="badge b-bank">現金</span>', q4: '<span class="badge b-q4">2026 Q4</span>', unv: '<span class="badge b-unv">待確認</span>',
                    old: '<span class="badge b-old">前期</span>', bank: '<span class="badge b-bank">銀行</span>', custom: '' };
-const METHOD_NAME = { annuity: '本息平均攤還', principal: '本金平均攤還', prepaid: '利息前繳', teaser: '前低後高' };
+const METHOD_NAME = { cash: '一次付清', annuity: '本息平均攤還', principal: '本金平均攤還', prepaid: '利息前繳', teaser: '前低後高' };
 
 /* ===================== 狀態 ===================== */
-const state = { model: 'myrwd', paint: 'grey', interior: 'black', wheel: null, extras: new Set(), plan: 'q4nodown', schedMonthly: false };
+const state = { official: true, downMode: 'pct', model: 'myrwd', paint: 'grey', interior: 'black', wheel: null, extras: new Set(), plan: 'q4nodown', schedMonthly: false };
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('zh-TW') + ' 元';
 const fmtN = n => Math.round(n).toLocaleString('zh-TW');
@@ -401,6 +449,8 @@ function schedule(P, annualRate, n, method, opt = {}) {
             bal -= pr;
             rows.push({ k, pay: pr, int: 0, prin: pr, bal: Math.max(bal, 0) });
         }
+    } else if (method === 'cash') {
+        // 不貸款：無還款表
     } else if (method === 'teaser') {
         const T = Math.max(0, opt.teaserPay || 0);
         const N = Math.min(Math.max(1, opt.teaserN || 1), n - 1);
@@ -445,8 +495,10 @@ function carPrice() {
     return { base, paint, inter, wheel, extras, extrasSum, discount, total };
 }
 
-function compute(total, downPct, rate, n, method, fee, opt) {
-    const down = total * downPct / 100;
+/** down：頭期款金額（元）；全額現金時本金為 0 */
+function compute(total, down, rate, n, method, fee, opt) {
+    if (method === 'cash') down = total;
+    down = Math.min(Math.max(0, down), total);
     const P = total - down;
     const sch = schedule(P, rate, n, method, opt);
     const upfront = down + fee + sch.upfrontInterest;
@@ -705,17 +757,24 @@ function buildConfigUI() {
     $('modelSrc').textContent = '價格依據：' + m.src;
 }
 
+function planDownText(p) {
+    if (p.method === 'cash') return '一次付清';
+    if (p.minDownAmt) return `頭期款 $${fmtN(p.minDownAmt)} 起`;
+    if (p.downChoices) return `頭期款 ${p.downChoices.join('／')}% 擇一`;
+    return `頭期款 ${p.minDown}% 起`;
+}
 function buildPlanUI() {
     const pl = $('planList'); pl.innerHTML = '';
     PLANS.forEach(p => {
         const d = document.createElement('div');
         d.className = 'plan' + (state.plan === p.id ? ' on' : '');
+        const terms = p.method === 'cash' ? '' : `｜期數 ${p.terms === ALL_TERMS ? '自訂' : p.terms[0] + '–' + p.terms[p.terms.length - 1]} 期`;
         d.innerHTML = `<input type="radio" name="plan" ${state.plan === p.id ? 'checked' : ''} style="margin-top:4px">
             <div style="flex:1">
               <div><span class="nm">${p.label}</span>${TAG_HTML[p.tag]}</div>
-              <div class="ds">${METHOD_NAME[p.method]}｜${p.rateType}｜期數 ${p.terms === ALL_TERMS ? '自訂' : p.terms[0] + '–' + p.terms[p.terms.length - 1]} 期｜頭期款 ${p.minDown}% 起${p.fee ? '｜手續費 ' + fmtN(p.fee) : ''}<br>${p.desc}</div>
+              <div class="ds">${METHOD_NAME[p.method]}｜${p.rateType}${terms}｜${planDownText(p)}${p.fee ? '｜手續費 ' + fmtN(p.fee) : ''}<br>${p.desc}</div>
             </div>
-            <div class="rate">${p.rate.toFixed(2)}%</div>`;
+            <div class="rate">${p.method === 'cash' ? '—' : planRate(p).toFixed(2) + '%'}</div>`;
         d.onclick = () => applyPlan(p.id);
         pl.appendChild(d);
     });
@@ -724,15 +783,30 @@ function buildPlanUI() {
 function applyPlan(id) {
     const p = PLANS.find(x => x.id === id);
     state.plan = id;
-    $('rate').value = p.rate;
+    $('rate').value = planRate(p);
     $('method').value = p.method;
     $('fee').value = p.fee;
-    if (p.setDown !== null) $('downPct').value = p.setDown;
-    else if ((parseFloat($('downPct').value) || 0) < p.minDown) $('downPct').value = p.minDown;
+    if (p.setDownAmt) { state.downMode = 'amt'; $('downAmt').value = p.setDownAmt; }
+    else if (p.setDown !== null) { state.downMode = 'pct'; $('downPct').value = p.setDown; }
+    else if ((parseFloat($('downPct').value) || 0) < p.minDown) { state.downMode = 'pct'; $('downPct').value = p.minDown; }
     if (p.teaserPay) { $('teaserPay').value = p.teaserPay; $('teaserN').value = p.teaserN; }
     $('months').value = p.defTerm;
     buildPlanUI();
     refreshAll();
+}
+
+/** 依目前輸入模式取得頭期款金額 */
+function currentDown(total) {
+    if (state.downMode === 'amt') return Math.min(total, Math.max(0, parseFloat($('downAmt').value) || 0));
+    return total * Math.min(100, Math.max(0, parseFloat($('downPct').value) || 0)) / 100;
+}
+/** 方案比較表用：該方案的頭期款金額（方案最低要求與使用者設定取較高者） */
+function planDown(p, total, userDown) {
+    if (p.method === 'cash') return total;
+    if (p.setDownAmt) return Math.max(p.minDownAmt, userDown);
+    if (p.downChoices) { const pct = userDown / total * 100; const c = p.downChoices.find(x => x >= pct - 1e-9) || p.downChoices[p.downChoices.length - 1]; return total * c / 100; }
+    if (p.setDown !== null) return total * p.setDown / 100;
+    return Math.max(total * p.minDown / 100, userDown);
 }
 
 function currentPlan() { return PLANS.find(x => x.id === state.plan); }
@@ -742,64 +816,86 @@ function refreshAll() {
     buildConfigUI();
     renderCar();
     renderInterior();
+    showOfficial('carImg', 'carSvg', teslaImgUrl('STUD_3QTR'));
+    showOfficial('intImg', 'intSvg', teslaImgUrl('STUD_SEAT'));
+    updateImgNote();
     calculate();
 }
 
 function calculate() {
     const cp = carPrice();
     const plan = currentPlan();
-    const downPct = Math.min(100, Math.max(0, parseFloat($('downPct').value) || 0));
-    const rate = Math.max(0, parseFloat($('rate').value) || 0);
-    const n = parseInt($('months').value) || 84;
     const method = $('method').value;
-    const fee = Math.max(0, parseFloat($('fee').value) || 0);
+    const cash = method === 'cash';
+    const rate = cash ? 0 : Math.max(0, parseFloat($('rate').value) || 0);
+    const n = parseInt($('months').value) || 84;
+    const fee = cash ? 0 : Math.max(0, parseFloat($('fee').value) || 0);
     const opt = { teaserPay: parseFloat($('teaserPay').value) || 0, teaserN: parseInt($('teaserN').value) || 1 };
     $('teaserRow').style.display = method === 'teaser' ? 'flex' : 'none';
+    ['downPct', 'downAmt', 'rate', 'months', 'fee'].forEach(id => $(id).disabled = cash);
 
     $('cfgPrice').textContent = fmt(cp.total);
-    const res = compute(cp.total, downPct, rate, n, method, fee, opt);
+    const res = compute(cp.total, cash ? cp.total : currentDown(cp.total), rate, n, method, fee, opt);
     const { down, P, sch } = res;
+    const downPct = cp.total > 0 ? down / cp.total * 100 : 0;
+    const pctTxt = +downPct.toFixed(2);
+    // 同步另一個輸入框
+    if (state.downMode === 'amt' || cash) $('downPct').value = pctTxt;
+    if (state.downMode === 'pct' || cash) $('downAmt').value = Math.round(down);
 
     // 方案標註
-    const customized = rate !== plan.rate || method !== plan.method;
-    $('rateTag').innerHTML = `年利率 ${rate.toFixed(2)}% → 適用「${plan.label}」${customized ? '（已手動調整條件）' : ''}`;
+    const pr = planRate(plan);
+    const customized = !cash && (rate !== pr || method !== plan.method);
+    $('rateTag').innerHTML = cash
+        ? `全額現金支付 → 不需貸款，沒有利息`
+        : `年利率 ${rate.toFixed(2)}% → 適用「${plan.label}」${plan.rateBy ? `（${MODELS[state.model].body === 'sedan' ? 'Model 3' : 'Model Y'} 利率）` : ''}${customized ? '（已手動調整條件）' : ''}`;
+
+    // 頭期款快捷鍵（方案 ④ 10/20/30% 擇一）
+    const dc = $('downChips'); dc.innerHTML = '';
+    (plan.downChoices || []).forEach(c => dc.appendChild(chip(state.downMode === 'pct' && Math.abs(downPct - c) < 1e-6,
+        `${c}%<small>${fmtN(cp.total * c / 100)}</small>`, () => { state.downMode = 'pct'; $('downPct').value = c; calculate(); })));
 
     // 警示
     const warns = [];
-    if (downPct < plan.minDown) warns.push(`此方案頭期款最低 ${plan.minDown}%，目前設定 ${downPct}%。`);
-    if (!plan.terms.includes(n)) warns.push(`${n} 期不在此方案允許的期數（${plan.terms.join('/')}）內。`);
+    if (!cash && plan.method !== 'cash') {
+        if (plan.minDownAmt && down < plan.minDownAmt - 0.5) warns.push(`此方案首付最低 $${fmtN(plan.minDownAmt)}，目前 ${fmtN(down)}。`);
+        if (!plan.minDownAmt && downPct < plan.minDown - 1e-9) warns.push(`此方案頭期款最低 ${plan.minDown}%，目前設定 ${pctTxt}%。`);
+        if (plan.downChoices && !plan.downChoices.some(c => Math.abs(downPct - c) < 1e-6)) warns.push(`此方案頭期款須為總車價 ${plan.downChoices.join('／')}% 擇一，目前 ${pctTxt}%。`);
+        if (!plan.terms.includes(n)) warns.push(`${n} 期不在此方案允許的期數（${plan.terms.join('/')}）內。`);
+    }
     if (method === 'teaser' && sch.rows.length && sch.rows[0].prin < 0)
         warns.push('前期低月付低於當期利息，本金會不減反增（負攤還），後期月付將大幅提高。');
     if (method === 'teaser' && opt.teaserN >= n) warns.push('低月付期數須小於總期數。');
     $('warnBox').style.display = warns.length ? 'block' : 'none';
     $('warnBox').innerHTML = '⚠️ ' + warns.join('<br>⚠️ ');
-    $('downHint').textContent = `= ${fmt(down)}（此方案最低 ${plan.minDown}%）`;
+    $('downHint').textContent = cash ? '全額現金：頭期款即為全部車款' : `= ${fmt(down)}（${pctTxt}%）｜此方案：${planDownText(plan)}`;
 
     $('rCar').textContent = fmt(cp.total);
-    $('rDownPct').textContent = `（${downPct}%）`;
+    $('rDownPct').textContent = cash ? '（一次付清）' : `（${pctTxt}%）`;
     $('rDown').textContent = fmt(down);
     $('rP').textContent = fmt(P);
     $('rInt').textContent = fmt(sch.totalInterest);
     $('rFee').textContent = fmt(fee);
-    $('rApr').textContent = res.apr.toFixed(2) + '%';
+    $('rApr').textContent = cash ? '-' : res.apr.toFixed(2) + '%';
     $('rUp').textContent = fmt(res.upfront);
-    $('rUpNote').textContent = '頭期款' + (fee ? ' + 手續費' : '') + (sch.upfrontInterest ? ' + 前繳利息' : '');
+    $('rUpNote').textContent = cash ? '全部車款' : '頭期款' + (fee ? ' + 手續費' : '') + (sch.upfrontInterest ? ' + 前繳全部利息' : '');
     $('rTotal').textContent = fmt(res.totalCost);
     $('rIntRatio').textContent = P > 0 ? (sch.totalInterest / P * 100).toFixed(2) + '%' : '-';
 
     let monLabel, monVal;
-    if (method === 'annuity') { monLabel = `每月應繳（${n} 期固定）`; monVal = fmt(sch.firstPay); }
+    if (cash) { monLabel = '每月應繳'; monVal = '無（已一次付清）'; }
+    else if (method === 'annuity') { monLabel = `每月應繳（${n} 期固定）`; monVal = fmt(sch.firstPay); }
     else if (method === 'principal') { monLabel = `首期月繳 → 末期月繳（逐月遞減）`; monVal = `${fmtN(sch.firstPay)} → ${fmtN(sch.lastPay)} 元`; }
     else if (method === 'prepaid') { monLabel = `每月只還本金（${n} 期）`; monVal = fmt(sch.firstPay); }
     else { const N = Math.min(opt.teaserN, n - 1); monLabel = `前 ${N} 期 → 第 ${N + 1}–${n} 期`; monVal = `${fmtN(sch.firstPay)} → ${fmtN(sch.laterPay)} 元`; }
     $('rMonLabel').textContent = monLabel;
     $('rMon').textContent = monVal;
 
-    renderSteps(cp, downPct, rate, n, method, fee, opt, res, plan);
-    renderTermTable(cp.total, downPct, rate, n, method, fee, opt, plan);
-    renderPlanTable(cp.total, downPct, n);
-    renderSchedule(sch, sch.upfrontInterest);
-    window._last = { cp, res, downPct, rate, n, method, fee, plan };
+    renderSteps(cp, pctTxt, rate, n, method, fee, opt, res, plan);
+    renderTermTable(cp.total, down, rate, n, method, fee, opt, plan);
+    renderPlanTable(cp.total, down, n);
+    renderSchedule(sch, sch.upfrontInterest, cash);
+    window._last = { cp, res, downPct: pctTxt, rate, n, method, fee, plan };
 }
 
 function renderSteps(cp, downPct, rate, n, method, fee, opt, res, plan) {
@@ -810,7 +906,15 @@ function renderSteps(cp, downPct, rate, n, method, fee, opt, res, plan) {
     if (cp.discount) parts.push(`− 折扣 ${fmtN(cp.discount)}`);
     const steps = [];
     steps.push(`<b>車輛總價</b> = ${parts.join(' + ').replace('+ −', '−')} = <b>${fmt(cp.total)}</b>`);
-    steps.push(`<b>頭期款</b> = ${fmtN(cp.total)} × ${downPct}% = <b>${fmt(down)}</b>`);
+    if (method === 'cash') {
+        steps.push(`<b>全額現金支付</b>：交車前一次付清 <b>${fmt(cp.total)}</b>，不需貸款，利息 0 元、無月付。`);
+        steps.push(`<b>與貸款比較</b>：請看下方「各方案比較」表，可看出各貸款方案比現金多付多少利息。`);
+        $('steps').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
+        return;
+    }
+    steps.push(state.downMode === 'amt'
+        ? `<b>頭期款</b> = 指定金額 <b>${fmt(down)}</b>（占總車價 ${downPct}%）`
+        : `<b>頭期款</b> = ${fmtN(cp.total)} × ${downPct}% = <b>${fmt(down)}</b>`);
     steps.push(`<b>貸款本金 P</b> = ${fmtN(cp.total)} − ${fmtN(down)} = <b>${fmt(P)}</b>`);
     steps.push(`<b>月利率 r</b> = ${rate}% ÷ 12 = <code>${(r * 100).toFixed(5)}%</code>（${plan.label}，${plan.rateType}）`);
     if (method === 'annuity') {
@@ -822,7 +926,7 @@ function renderSteps(cp, downPct, rate, n, method, fee, opt, res, plan) {
         steps.push(`<b>總利息</b> = P × r × (n+1) ÷ 2 = <b>${fmt(sch.totalInterest)}</b>`);
     } else if (method === 'prepaid') {
         const M = pmt(P, r, n);
-        steps.push(`<b>前繳利息</b>：先以本息攤還算月付 M = ${fmt(M)}，利息 = M × n − P = ${fmtN(M)} × ${n} − ${fmtN(P)} = <b>${fmt(sch.upfrontInterest)}</b>，交車時一次繳清`);
+        steps.push(`<b>先繳全部利息</b>：以本息攤還算出月付 M = ${fmt(M)}，總利息 = M × n − P = ${fmtN(M)} × ${n} − ${fmtN(P)} = <b>${fmt(sch.upfrontInterest)}</b>，交車時與頭期款一起繳清`);
         steps.push(`<b>每月只還本金</b> = P ÷ n = ${fmtN(P)} ÷ ${n} = <b>${fmt(P / n)}</b>`);
     } else {
         const N = Math.min(opt.teaserN, n - 1);
@@ -842,12 +946,13 @@ function monthlyText(sch, method) {
     return `${fmtN(sch.firstPay)} → ${fmtN(sch.laterPay)}`;
 }
 
-function renderTermTable(total, downPct, rate, curN, method, fee, opt, plan) {
-    const terms = [24, 36, 48, 60, 72, 84, 96, 120];
+function renderTermTable(total, down, rate, curN, method, fee, opt, plan) {
+    if (method === 'cash') { $('termTbl').innerHTML = '<tr><td>全額現金支付，沒有分期。</td></tr>'; return; }
+    const terms = [12, 24, 36, 48, 60, 72, 84, 96, 108, 120];
     let html = `<tr><th>期數</th><th>方案期數</th><th>每月應繳 (元)</th><th>總利息</th><th>交車應備</th><th>總花費</th><th>APR</th></tr>`;
     terms.forEach(n => {
         if (method === 'teaser' && opt.teaserN >= n) return;
-        const r = compute(total, downPct, rate, n, method, fee, opt);
+        const r = compute(total, down, rate, n, method, fee, opt);
         const ok = plan.terms.includes(n);
         html += `<tr class="${n === curN ? 'cur' : ''} ${ok ? '' : 'na'}">
             <td>${n} 期（${n / 12} 年）</td>
@@ -865,24 +970,27 @@ function renderPlanTable(total, userDown, n) {
     $('cmpN').textContent = n;
     let html = `<tr><th>方案</th><th>年利率</th><th>還款方式</th><th>頭期款</th><th>每月應繳 (元)</th><th>總利息</th><th>交車應備</th><th>總花費</th><th>APR</th></tr>`;
     PLANS.filter(p => p.id !== 'custom').forEach(p => {
-        const dp = p.setDown !== null ? p.setDown : Math.max(p.minDown, userDown);
+        const cash = p.method === 'cash';
+        const pn = cash || p.terms.includes(n) ? n : p.terms.filter(t => t <= n).pop() || p.terms[0];   // 超出方案期數時改用最接近的允許期數
         const opt = { teaserPay: p.teaserPay, teaserN: p.teaserN };
-        const r = compute(total, dp, p.rate, n, p.method, p.fee, opt);
-        const ok = p.terms.includes(n);
+        const r = compute(total, planDown(p, total, userDown), planRate(p), pn, p.method, p.fee, opt);
+        const dp = +(r.down / total * 100).toFixed(2);
+        const ok = cash || pn === n;
         html += `<tr class="${p.id === state.plan ? 'cur' : ''} ${ok ? '' : 'na'}">
-            <td>${p.label} ${TAG_HTML[p.tag]}${ok ? '' : ' <span class="pill">非方案期數</span>'}</td>
-            <td>${p.rate.toFixed(2)}%</td><td>${METHOD_NAME[p.method]}</td>
+            <td>${p.label} ${TAG_HTML[p.tag]}${ok ? '' : ` <span class="pill">改以 ${pn} 期計</span>`}</td>
+            <td>${cash ? '—' : planRate(p).toFixed(2) + '%'}</td><td>${METHOD_NAME[p.method]}${cash ? '' : `｜${pn} 期`}</td>
             <td>${dp}%｜${fmtN(r.down)}</td>
-            <td>${monthlyText(r.sch, p.method)}</td>
+            <td>${cash ? '無' : monthlyText(r.sch, p.method)}</td>
             <td>${fmtN(r.sch.totalInterest)}</td>
             <td>${fmtN(r.upfront)}</td>
             <td>${fmtN(r.totalCost)}</td>
-            <td>${r.apr.toFixed(2)}%</td></tr>`;
+            <td>${cash ? '-' : r.apr.toFixed(2) + '%'}</td></tr>`;
     });
     $('planTbl').innerHTML = html;
 }
 
-function renderSchedule(sch, upfrontInterest) {
+function renderSchedule(sch, upfrontInterest, cash) {
+    if (cash) { $('schedTbl').innerHTML = '<tr><td>全額現金支付，沒有還款明細。</td></tr>'; return; }
     let html;
     if (state.schedMonthly) {
         html = `<tr><th>期數</th><th>月付</th><th>利息</th><th>本金</th><th>剩餘本金</th></tr>`;
@@ -920,9 +1028,9 @@ function saveCurrentPlan() {
         alias: $('alias').value.trim() || `方案 ${savedPlans.length + 1}`,
         time: `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
         cfg: { model: state.model, paint: state.paint, interior: state.interior, wheel: state.wheel, extras: [...state.extras], plan: state.plan,
-               basePrice: $('basePrice').value, discount: $('discount').value, downPct: $('downPct').value, rate: $('rate').value,
+               basePrice: $('basePrice').value, discount: $('discount').value, downPct: $('downPct').value, downAmt: $('downAmt').value, downMode: state.downMode, rate: $('rate').value,
                months: $('months').value, method: $('method').value, fee: $('fee').value, teaserPay: $('teaserPay').value, teaserN: $('teaserN').value },
-        summary: { car: L.cp.total, model: MODELS[state.model].name, paint: L.cp.paint.name, plan: L.plan.label, rate: L.rate, n: L.n,
+        summary: { car: L.cp.total, model: MODELS[state.model].name, paint: L.cp.paint.name, plan: L.plan.label, rate: L.rate, n: L.n, cash: L.method === 'cash',
                    upfront: L.res.upfront, monthly: $('rMon').textContent, interest: L.res.sch.totalInterest, total: L.res.totalCost },
     });
     $('alias').value = '';
@@ -932,9 +1040,10 @@ function deletePlan(id) { savedPlans = savedPlans.filter(p => p.id !== id); pers
 function loadPlan(id) {
     const p = savedPlans.find(x => x.id === id); if (!p) return;
     const c = p.cfg;
-    Object.assign(state, { model: c.model, paint: c.paint, interior: c.interior, wheel: c.wheel, extras: new Set(c.extras), plan: c.plan });
+    if (!PLANS.find(x => x.id === c.plan)) c.plan = 'custom';   // 已下架的舊方案改為自訂
+    Object.assign(state, { model: c.model, paint: c.paint, interior: c.interior, wheel: c.wheel, extras: new Set(c.extras), plan: c.plan, downMode: c.downMode || 'pct' });
     $('modelSel').value = c.model;
-    ['basePrice', 'discount', 'downPct', 'rate', 'months', 'method', 'fee', 'teaserPay', 'teaserN'].forEach(k => $(k).value = c[k]);
+    ['basePrice', 'discount', 'downPct', 'downAmt', 'rate', 'months', 'method', 'fee', 'teaserPay', 'teaserN'].forEach(k => { if (c[k] !== undefined) $(k).value = c[k]; });
     buildPlanUI(); refreshAll();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -947,7 +1056,7 @@ function renderHistory() {
           <button class="del" onclick="deletePlan(${p.id})" title="刪除">✖</button></div>
         <div>${esc(p.summary.model)}｜${esc(p.summary.paint)}</div>
         <div>車價：<b>${fmt(p.summary.car)}</b></div>
-        <div>${esc(p.summary.plan)}：<b>${p.summary.rate}% / ${p.summary.n} 期</b></div>
+        <div>${esc(p.summary.plan)}${p.summary.cash ? '' : `：<b>${p.summary.rate}% / ${p.summary.n} 期</b>`}</div>
         <div>交車應備：<b>${fmt(p.summary.upfront)}</b></div>
         <div>月付：<b>${esc(p.summary.monthly)}</b></div>
         <div>總利息：<b>${fmt(p.summary.interest)}</b></div>
@@ -964,13 +1073,20 @@ function init() {
     });
     ms.value = state.model;
     $('basePrice').value = MODELS[state.model].price;
-    ms.onchange = () => { state.model = ms.value; $('basePrice').value = MODELS[state.model].price; refreshAll(); };
+    ms.onchange = () => {
+        state.model = ms.value; $('basePrice').value = MODELS[state.model].price;
+        const p = currentPlan(); if (p.rateBy) $('rate').value = planRate(p);   // ③ ④ 依車型換利率
+        buildPlanUI(); refreshAll();
+    };
 
     const mo = $('months');
     ALL_TERMS.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = `${n} 期（${n / 12} 年）`; mo.appendChild(o); });
 
-    ['basePrice', 'discount', 'downPct', 'rate', 'fee', 'teaserPay', 'teaserN'].forEach(id => $(id).addEventListener('input', calculate));
+    ['basePrice', 'discount', 'rate', 'fee', 'teaserPay', 'teaserN'].forEach(id => $(id).addEventListener('input', calculate));
+    $('downPct').addEventListener('input', () => { state.downMode = 'pct'; calculate(); });
+    $('downAmt').addEventListener('input', () => { state.downMode = 'amt'; calculate(); });
     ['months', 'method'].forEach(id => $(id).addEventListener('change', calculate));
+    $('imgToggle').onclick = () => { state.official = !state.official; refreshAll(); };
     $('schedToggle').onclick = () => { state.schedMonthly = !state.schedMonthly; calculate(); };
     $('alias').addEventListener('keypress', e => { if (e.key === 'Enter') saveCurrentPlan(); });
 

@@ -57,6 +57,7 @@
     .render svg { display: block; width: 100%; height: auto; }
     .offimg { display: none; width: 100%; height: auto; }
     .render.official .offimg { display: block; }
+    #carImg { width: 150%; max-width: none; margin: -9% 0 -12% -25%; }   /* 官方外觀圖留白多，放大置中裁切 */
     .render.official svg { display: none; }
     .render-cap { font-size: .8rem; color: var(--muted); text-align: center; padding: 6px; }
 
@@ -314,26 +315,32 @@ const PAINTS = [
     { id: 'silver', name: '閃電銀', en: 'Quicksilver',             price: 75000, hex: '#a3a8ad', hi: '#fbfcfd', lo: '#3b3f44', flake: .55, models: ALL_MODELS },
     { id: 'frost',  name: '冰霜藍', en: 'Frost Blue',              price: 75000, hex: '#8fa8b9', hi: '#e6eff5', lo: '#3c5263', flake: .3,  models: ['m3p', 'custom'] },
 ];
-/* Tesla 設計頁圖片伺服器（非公開 API）。代碼取自社群整理，未經官方確認；載入失敗會自動改用示意圖 */
+/* Tesla 設計頁圖片伺服器（非公開 API）。以下代碼已於 2026/12 逐一實測可正確產生圖片；
+   缺少任一代碼（例如 Model 3 Performance、冰霜藍）時改用示意圖 */
 const TESLA_IMG = {
     base: 'https://static-assets.tesla.com/configurator/compositor',
-    paint: { grey: '$PN01', black: '$PX02', white: '$PPSW', navy: '$PB02', red: '$PR01', silver: '$PN00', frost: '$PB03' },
-    body: {
-        sedan: { model: 'm3', interior: { black: '$IPB3', white: '$IPW3' },
-                 wheel: { w18: '$W38A', w19: '$W39S', w20: '$W30P' } },
-        suv:   { model: 'my', interior: { black: '$IPB8', white: '$IPW8' },
-                 wheel: { w19: '$WY19P', w20: '$WY20A', w21: '$WY21A', wopt: '$WY20A' } },
+    paint: { grey: '$PN01', black: '$PX02', white: '$PPSW', navy: '$PB02', red: '$PR01', silver: '$PN00' },
+    model: {
+        m3lr:  { model: 'm3', trim: '$MT369', interior: { black: '$IPB3', white: '$IPW3' }, wheel: { w18: '$W38A', w19: '$W39S' } },
+        m3p:   null,   // 尚未找到 Model 3 Performance 的有效代碼
+        myrwd: { model: 'my', trim: '$MTY62', interior: { black: '$IPB8', white: '$IPW8' }, wheel: { w19: '$WY19P', w20: '$WY20A' } },
+        mylr:  { model: 'my', trim: '$MTY62', interior: { black: '$IPB8', white: '$IPW8' }, wheel: { w19: '$WY19P', w20: '$WY20A' } },
+        myp:   { model: 'my', trim: '$MTY53', interior: { black: '$IPB8', white: '$IPW8' }, wheel: { w21: '$WY21A' } },
+        custom:{ model: 'my', trim: '$MTY62', interior: { black: '$IPB8', white: '$IPW8' }, wheel: { w19: '$WY19P', wopt: '$WY20A' } },
     },
 };
+/** 回傳官方圖片網址；任一選項沒有已驗證代碼時回傳 null */
 function teslaImgUrl(view) {
-    const m = MODELS[state.model], b = TESLA_IMG.body[m.body];
-    const opts = [TESLA_IMG.paint[state.paint], b.wheel[state.wheel] || Object.values(b.wheel)[0], b.interior[state.interior]].filter(Boolean);
+    const b = TESLA_IMG.model[state.model];
+    if (!b) return null;
+    const opts = [b.trim, TESLA_IMG.paint[state.paint], b.wheel[state.wheel], b.interior[state.interior]];
+    if (opts.some(x => !x)) return null;
     return `${TESLA_IMG.base}?context=design_studio_2&options=${encodeURIComponent(opts.join(','))}&view=${view}&model=${b.model}&size=1400&bkba_opt=1`;
 }
 const imgFail = new Set();   // 已失敗的網址，避免重複嘗試
 function showOfficial(imgId, svgWrap, url) {
     const img = $(imgId), wrap = $(svgWrap).parentElement;
-    if (!state.official || imgFail.has(url)) { wrap.classList.remove('official'); return false; }
+    if (!state.official || !url || imgFail.has(url)) { wrap.classList.remove('official'); img.dataset.url = url || ''; return false; }
     if (img.dataset.url !== url) {
         img.dataset.url = url;
         img.onload = () => { if (img.dataset.url !== url) return; if (img.naturalWidth > 50) { wrap.classList.add('official'); updateImgNote(); } else img.onerror(); };
@@ -345,10 +352,12 @@ function showOfficial(imgId, svgWrap, url) {
 }
 function updateImgNote() {
     const car = $('carSvg').parentElement.classList.contains('official');
-    const loading = state.official && !car && !imgFail.has($('carImg').dataset.url);
+    const curUrl = $('carImg').dataset.url;
+    if (state.official && !curUrl) { $('imgNote').innerHTML = 'Tesla 官方圖庫沒有此配置（例如 Model 3 Performance、冰霜藍）的已驗證代碼，改顯示示意圖。'; $('imgToggle').textContent = '切換：示意圖'; return; }
+    const loading = state.official && !car && !imgFail.has(curUrl);
     $('imgNote').innerHTML = loading ? 'Tesla 官方圖片載入中…（先顯示示意圖）' : !state.official
         ? '目前顯示示意圖（依官方尺寸比例繪製，非官方照片）。'
-        : car ? '圖片來源：Tesla 官網設計頁圖片伺服器（著作權屬 Tesla，僅供個人試算參考）。若顏色與所選不符，代表該選配代碼未被辨識，請切換為示意圖。'
+        : car ? '圖片來源：Tesla 官網設計頁圖片（著作權屬 Tesla，僅供個人試算參考）。'
               : '無法載入 Tesla 官方圖片（可能被擋或代碼不符），已改用示意圖。';
     $('imgToggle').textContent = state.official ? '切換：示意圖' : '切換：官方圖片';
 }
